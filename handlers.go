@@ -573,6 +573,31 @@ func handleGitLabAwesome(w http.ResponseWriter, r *http.Request, userID string) 
 	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 
+// POST /api/gitlab-settings/awesome/generate — rebuild and push the Awesome page
+// now (no debounce) and report the outcome, for the "Generate page" button.
+func handleGitLabAwesomeGenerate(w http.ResponseWriter, r *http.Request, userID string) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	settings, err := store.GetGitLabSettings(userID)
+	if err != nil || !settings.AwesomeEnabled {
+		http.Error(w, "turn on \"Generate Awesome page\" first", http.StatusBadRequest)
+		return
+	}
+	if !allow("awesomegen:"+userID, 10, time.Minute) {
+		http.Error(w, "too many requests, try again in a minute", http.StatusTooManyRequests)
+		return
+	}
+	if err := store.syncAwesomePage(userID); err != nil {
+		store.noteGitLabAuth(userID, err)
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+}
+
 // POST /api/project-gitlab-sync — enable/disable GitLab mirror sync for a project and set its frequency.
 func handleProjectGitLabSync(w http.ResponseWriter, r *http.Request, userID string) {
 	if r.Method != http.MethodPost {

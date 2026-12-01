@@ -217,3 +217,40 @@ func TestAwesomePageTagBurstPushesOnce(t *testing.T) {
 		t.Errorf("README does not carry only the final tag:\n%s", out)
 	}
 }
+
+func TestHandleGitLabAwesomeGenerate(t *testing.T) {
+	s := newTestStore(t)
+	oldStore := store
+	store = s
+	defer func() { store = oldStore }()
+
+	userID, _ := newTestAuth(t, s)
+	repoID, _ := s.AddRepo(userID, Project{Name: "genproj", Platform: "github", RepoURL: "https://github.com/o/genproj"})
+	post := func(method string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		handleGitLabAwesomeGenerate(w, httptest.NewRequest(method, "/api/gitlab-settings/awesome/generate", nil), userID)
+		return w
+	}
+
+	if w := post(http.MethodGet); w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("GET = %d, want 405", w.Code)
+	}
+	if w := post(http.MethodPost); w.Code != http.StatusBadRequest {
+		t.Errorf("POST with Awesome page off = %d, want 400", w.Code)
+	}
+
+	bareDir := t.TempDir()
+	runGitCmd(t, bareDir, "init", "--bare", "-b", "main")
+	s.SaveGitLabSettings(userID, "https://gitlab.example.com", "tok", "")
+	s.SetAwesomeConfig(userID, "awesome", true)
+	s.SetAwesomeGitLabPath(userID, "file://"+bareDir)
+	s.SetProjectGitLabSync(userID, repoID, true, "daily")
+
+	if w := post(http.MethodPost); w.Code != http.StatusOK {
+		t.Fatalf("POST = %d %s, want 200", w.Code, w.Body.String())
+	}
+	// Synchronous: the page is already pushed when the request returns.
+	if out := runGitCmdOutput(t, bareDir, "show", "main:README.md"); !strings.Contains(out, "genproj") {
+		t.Errorf("README after generate is missing the project:\n%s", out)
+	}
+}

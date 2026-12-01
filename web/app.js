@@ -494,6 +494,14 @@ function loadAccountPanel() {
             awesomeNameInput.style.cssText = 'width:100%;margin-top:0.3rem;box-sizing:border-box';
             glSection.appendChild(awesomeNameInput);
 
+            var genBtn = document.createElement('button');
+            genBtn.className = 'btn btn-primary';
+            genBtn.style.cssText = 'font-size:var(--fs-sm);margin-top:0.5rem';
+            genBtn.textContent = 'Generate page';
+            genBtn.title = 'Rebuild the Awesome page now and push it to GitLab';
+            genBtn.onclick = function() { generateAwesomePage(genBtn); };
+            glSection.appendChild(genBtn);
+
             gGitLab.appendChild(glSection);
             gGitLab.appendChild(ghSection);
             gGitLab.appendChild(buildSyncQueueSection());
@@ -748,6 +756,22 @@ function onAwesomeToggle(checkbox) {
         checkbox.checked = !checkbox.checked;
         toast('Error: ' + err, 'err');
     });
+}
+
+function generateAwesomePage(btn) {
+    if (!document.getElementById('awesome-toggle').checked) {
+        toast('Turn on "Generate Awesome page" first', 'err');
+        return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Generating\u2026';
+    fetch('/api/gitlab-settings/awesome/generate', {method: 'POST'})
+        .then(function(r) {
+            if (!r.ok) return r.text().then(function(t) { throw new Error(t.trim() || 'Generate failed'); });
+            toast('Awesome page generated and pushed', 'ok');
+        })
+        .catch(function(err) { toast('Awesome page failed: ' + err.message, 'err'); })
+        .then(function() { btn.disabled = false; btn.textContent = 'Generate page'; });
 }
 
 document.addEventListener('keydown', function(e) {
