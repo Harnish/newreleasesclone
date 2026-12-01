@@ -419,6 +419,7 @@ func handleProjects(w http.ResponseWriter, r *http.Request, userID string) {
 			return
 		}
 		if store.RemoveUserRepo(userID, repoID) {
+			store.syncAwesomePageInBackground(userID)
 			json.NewEncoder(w).Encode(map[string]string{"status": "deleted", "id": repoID})
 		} else {
 			http.Error(w, "Project not found", http.StatusNotFound)
@@ -618,6 +619,8 @@ func handleProjectGitLabSync(w http.ResponseWriter, r *http.Request, userID stri
 				break
 			}
 		}
+	} else {
+		store.syncAwesomePageInBackground(userID)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})

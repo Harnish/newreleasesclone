@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // buildAwesomeReadme renders a Markdown README of targets. Projects are grouped
@@ -92,6 +94,12 @@ func writeByPlatform(b *strings.Builder, targets []GitLabSyncTarget) {
 // a free function reading the global store) for the same reason as
 // (*Store).syncProjectToGitLab — see that doc comment.
 func (s *Store) syncAwesomePage(userID string) error {
+	// Pushes are --force and built from the DB when they start, so serializing
+	// per user means the last push to finish always carries the latest state.
+	mu, _ := s.awesomeLocks.LoadOrStore(userID, &sync.Mutex{})
+	mu.(*sync.Mutex).Lock()
+	defer mu.(*sync.Mutex).Unlock()
+
 	settings, err := s.GetGitLabSettings(userID)
 	if err != nil {
 		return err
@@ -135,4 +143,16 @@ func (s *Store) syncAwesomePage(userID string) error {
 	targets := s.GetUserGitLabSyncTargets(userID)
 	content := buildAwesomeReadme(targets, s.GetUserTags(userID), s.GetTagDescriptions(userID))
 	return pushGeneratedContent(pushURL, map[string]string{"README.md": content})
+}
+
+// syncAwesomePageInBackground regenerates the Awesome page after a change that
+// affects it (project removed, backup turned off, tags edited) without making
+// the request wait on GitLab. A no-op for users without the page enabled.
+func (s *Store) syncAwesomePageInBackground(userID string) {
+	go func() {
+		if err := s.syncAwesomePage(userID); err != nil {
+			log.Printf("⚠ awesome page sync failed for user=%s: %v", userID, err)
+			s.noteGitLabAuth(userID, err)
+		}
+	}()
 }

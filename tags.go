@@ -159,6 +159,7 @@ func handleProjectTags(w http.ResponseWriter, r *http.Request, userID string) {
 		http.Error(w, "project not found", http.StatusNotFound)
 		return
 	}
+	store.syncAwesomePageInBackground(userID)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]any{"tags": tags})
 }
@@ -192,6 +193,7 @@ func handleTags(w http.ResponseWriter, r *http.Request, userID string) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		store.syncAwesomePageInBackground(userID)
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

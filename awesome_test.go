@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBuildAwesomeReadmeGroupsByPlatform(t *testing.T) {
@@ -96,4 +98,68 @@ func TestSyncAwesomePageCreatesAndPushes(t *testing.T) {
 	if out == "" {
 		t.Error("awesome mirror target has no commits after syncAwesomePage")
 	}
+}
+
+// The Awesome page is rebuilt right away when a project is removed, its backup
+// is turned off, or its tags change, not only after the next successful sync.
+func TestAwesomePageRebuiltOnProjectAndTagChanges(t *testing.T) {
+	s := newTestStore(t)
+	oldStore := store
+	store = s
+	defer func() { store = oldStore }()
+
+	userID, _ := newTestAuth(t, s)
+	keep, _ := s.AddRepo(userID, Project{Name: "keepme", Platform: "github", RepoURL: "https://github.com/o/keepme"})
+	gone, _ := s.AddRepo(userID, Project{Name: "goneproj", Platform: "github", RepoURL: "https://github.com/o/goneproj"})
+	off, _ := s.AddRepo(userID, Project{Name: "offproj", Platform: "github", RepoURL: "https://github.com/o/offproj"})
+
+	bareDir := t.TempDir()
+	runGitCmd(t, bareDir, "init", "--bare", "-b", "main")
+	s.SaveGitLabSettings(userID, "https://gitlab.example.com", "tok", "")
+	s.SetAwesomeConfig(userID, "awesome", true)
+	s.SetAwesomeGitLabPath(userID, "file://"+bareDir) // already created: no GitLab API calls
+	for _, id := range []string{keep, gone, off} {
+		s.SetProjectGitLabSync(userID, id, true, "daily")
+	}
+
+	readme := func() string {
+		out, _ := exec.Command("git", "-C", bareDir, "show", "main:README.md").Output()
+		return string(out)
+	}
+	waitFor := func(what string, ok func(string) bool) {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+			if ok(readme()) {
+				return
+			}
+		}
+		t.Fatalf("awesome README never %s; last:\n%s", what, readme())
+	}
+	call := func(h func(http.ResponseWriter, *http.Request, string), method, target, body string) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		h(w, httptest.NewRequest(method, target, strings.NewReader(body)), userID)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s %s = %d %s", method, target, w.Code, w.Body.String())
+		}
+	}
+
+	if err := s.syncAwesomePage(userID); err != nil {
+		t.Fatalf("initial syncAwesomePage() = %v", err)
+	}
+	if r := readme(); !strings.Contains(r, "goneproj") || !strings.Contains(r, "offproj") {
+		t.Fatalf("initial README missing projects:\n%s", r)
+	}
+
+	call(handleProjects, http.MethodDelete, "/api/projects?id="+gone, "")
+	waitFor("dropped the deleted project", func(r string) bool { return !strings.Contains(r, "goneproj") })
+
+	call(handleProjectGitLabSync, http.MethodPost, "/api/project-gitlab-sync", `{"repo_id":"`+off+`","enabled":false}`)
+	waitFor("dropped the project with backup off", func(r string) bool { return !strings.Contains(r, "offproj") })
+
+	call(handleProjectTags, http.MethodPost, "/api/project-tags", `{"repo_id":"`+keep+`","tags":["Emulator"]}`)
+	waitFor("showed the new tag", func(r string) bool { return strings.Contains(r, "Emulator") })
+
+	call(handleTags, http.MethodPost, "/api/tags", `{"tag":"Emulator","description":"Runs old consoles"}`)
+	waitFor("showed the tag description", func(r string) bool { return strings.Contains(r, "Runs old consoles") })
 }

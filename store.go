@@ -34,6 +34,7 @@ type Store struct {
 	vapidPriv string
 
 	gitlabSyncing sync.Map // "user/repo" -> struct{} while a GitLab sync for it runs
+	awesomeLocks  sync.Map // userID -> *sync.Mutex, one Awesome page push per user at a time
 }
 
 type pushSub struct {
