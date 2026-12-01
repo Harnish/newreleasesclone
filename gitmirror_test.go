@@ -117,11 +117,45 @@ func TestPushGeneratedContent(t *testing.T) {
 		t.Errorf("README.md content = %q, want %q", content, "# Hello\n")
 	}
 
-	// A second push with different content must overwrite, not fail on
-	// diverged history (the generated repo has no shared history across syncs).
+	// Later pushes build on main and never force: GitLab protects the default
+	// branch and rejects force pushes (denyNonFastForwards stands in for that).
+	bareDir := strings.TrimPrefix(bareURL, "file://")
+	runGit(t, bareDir, "config", "receive.denyNonFastForwards", "true")
 	files["README.md"] = "# Updated\n"
 	if err := pushGeneratedContent(bareURL, files); err != nil {
 		t.Fatalf("second pushGeneratedContent() error = %v", err)
+	}
+	if got := runGit(t, bareDir, "show", "main:README.md"); got != "# Updated\n" {
+		t.Errorf("README.md after second push = %q, want %q", got, "# Updated\n")
+	}
+	if got := strings.TrimSpace(runGit(t, bareDir, "rev-list", "--count", "main")); got != "2" {
+		t.Errorf("main has %s commits, want 2 (second push builds on the first)", got)
+	}
+
+	// Unchanged content: no new commit.
+	if err := pushGeneratedContent(bareURL, files); err != nil {
+		t.Fatalf("unchanged pushGeneratedContent() error = %v", err)
+	}
+	if got := strings.TrimSpace(runGit(t, bareDir, "rev-list", "--count", "main")); got != "2" {
+		t.Errorf("main has %s commits after an unchanged push, want 2", got)
+	}
+}
+
+// A project that already has history from elsewhere (e.g. the old force-pushed
+// README) is updated by a fast-forward, not rejected.
+func TestPushGeneratedContentOntoExistingHistory(t *testing.T) {
+	bareDir, bareURL := makeBareRepo(t)
+	runGit(t, bareDir, "config", "receive.denyNonFastForwards", "true")
+	seed := t.TempDir()
+	runGit(t, seed, "init", "-b", "main")
+	runGit(t, seed, "-c", "user.email=x@x", "-c", "user.name=x", "commit", "--allow-empty", "-m", "old")
+	runGit(t, seed, "push", bareURL, "main")
+
+	if err := pushGeneratedContent(bareURL, map[string]string{"README.md": "# New\n"}); err != nil {
+		t.Fatalf("pushGeneratedContent() onto existing main = %v", err)
+	}
+	if got := runGit(t, bareDir, "show", "main:README.md"); got != "# New\n" {
+		t.Errorf("README.md = %q", got)
 	}
 }
 

@@ -66,10 +66,11 @@ func mirrorFetch(cacheDir, remoteURL string) error {
 	return err
 }
 
-// pushGeneratedContent commits files (path -> content) into a fresh repo
-// and force-pushes it to pushURL as the sole commit on main. Used for the
-// Awesome-page README, which is regenerated fresh on every sync rather than
-// incrementally edited, so a force-push is expected and safe.
+// pushGeneratedContent commits files (path -> content) on top of pushURL's
+// current main and pushes it as a normal fast-forward. Used for the
+// Awesome-page README. No force push: GitLab protects the default branch and
+// refuses force pushes to it. If main doesn't exist yet (empty project) the
+// commit starts it. Nothing is pushed when the content is unchanged.
 func pushGeneratedContent(pushURL string, files map[string]string) error {
 	dir, err := os.MkdirTemp("", "glsync-gen-*")
 	if err != nil {
@@ -86,6 +87,15 @@ func pushGeneratedContent(pushURL string, files map[string]string) error {
 	if err := gitRun(dir, "config", "user.name", "newreleases"); err != nil {
 		return err
 	}
+	// A failed fetch means there is no main yet (or the remote is unreachable,
+	// in which case the push below fails too). Starting fresh is safe either
+	// way: without --force, git refuses to push over an existing main we
+	// didn't build on.
+	if gitRun(dir, "fetch", "--depth", "1", "--", pushURL, "main") == nil {
+		if err := gitRun(dir, "reset", "--hard", "FETCH_HEAD"); err != nil {
+			return err
+		}
+	}
 	for name, content := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			return fmt.Errorf("write %s: %w", name, err)
@@ -94,10 +104,13 @@ func pushGeneratedContent(pushURL string, files map[string]string) error {
 			return err
 		}
 	}
+	if gitRun(dir, "diff", "--cached", "--quiet") == nil {
+		return nil // already up to date
+	}
 	if err := gitRun(dir, "commit", "-m", "Update: "+time.Now().UTC().Format(time.RFC3339)); err != nil {
 		return err
 	}
-	return gitRun(dir, "push", "--force", "--", pushURL, "HEAD:main")
+	return gitRun(dir, "push", "--", pushURL, "HEAD:main")
 }
 
 // redactArgs strips userinfo passwords out of any URL-shaped argument so a
