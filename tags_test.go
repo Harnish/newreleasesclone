@@ -130,7 +130,7 @@ func TestBuildAwesomeReadmeGroupsByTag(t *testing.T) {
 	descs := map[string]string{"emulator": "Old consoles"}
 	out := buildAwesomeReadme(targets, tags, descs)
 
-	order := []string{"## Emulator\n\nOld consoles\n\n- [RetroArch]", "## Self hosted\n\n- [Jellyfin](https://x/jellyfin)\n- [RetroArch]", "## Untagged\n\n- [kubernetes]"}
+	order := []string{"## Emulator\n\n_Old consoles_\n\n- [RetroArch]", "## Self hosted\n\n- [Jellyfin](https://x/jellyfin)\n- [RetroArch]", "## Other\n\n- [kubernetes]"}
 	last := -1
 	for _, want := range order {
 		i := strings.Index(out, want)
@@ -139,7 +139,7 @@ func TestBuildAwesomeReadmeGroupsByTag(t *testing.T) {
 		}
 		last = i
 	}
-	if strings.Contains(out, "## Github") {
+	if strings.Contains(out, "## GitHub") {
 		t.Errorf("grouped by platform while tags exist:\n%s", out)
 	}
 }

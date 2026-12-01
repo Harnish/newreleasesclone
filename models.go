@@ -66,6 +66,7 @@ type GitLabSyncTarget struct {
 	RepoName          string
 	RepoURL           string
 	Platform          string
+	Description       string // upstream one-liner, for the Awesome page
 	GitLabURL         string
 	GitLabToken       string
 	GitLabGroup       string

@@ -20,14 +20,14 @@ func TestBuildAwesomeReadmeGroupsByPlatform(t *testing.T) {
 	}
 	out := buildAwesomeReadme(targets, nil, nil)
 
-	githubIdx := strings.Index(out, "## Github")
-	gitlabIdx := strings.Index(out, "## Gitlab")
+	githubIdx := strings.Index(out, "## GitHub")
+	gitlabIdx := strings.Index(out, "## GitLab")
 	if githubIdx == -1 || gitlabIdx == -1 {
-		t.Fatalf("expected both ## Github and ## Gitlab sections, got:\n%s", out)
+		t.Fatalf("expected both ## GitHub and ## GitLab sections, got:\n%s", out)
 	}
 	// Alphabetical within a group: kubernetes before zeta.
 	if strings.Index(out, "kubernetes") > strings.Index(out, "zeta") {
-		t.Errorf("expected kubernetes to sort before zeta within the Github section:\n%s", out)
+		t.Errorf("expected kubernetes to sort before zeta within the GitHub section:\n%s", out)
 	}
 	if !strings.Contains(out, "[kubernetes](https://github.com/kubernetes/kubernetes)") {
 		t.Errorf("expected a markdown link for kubernetes, got:\n%s", out)
@@ -245,12 +245,39 @@ func TestHandleGitLabAwesomeGenerate(t *testing.T) {
 	s.SetAwesomeConfig(userID, "awesome", true)
 	s.SetAwesomeGitLabPath(userID, "file://"+bareDir)
 	s.SetProjectGitLabSync(userID, repoID, true, "daily")
+	s.db.Exec("UPDATE repos SET description = ? WHERE id = ?", "makes things", repoID)
 
 	if w := post(http.MethodPost); w.Code != http.StatusOK {
 		t.Fatalf("POST = %d %s, want 200", w.Code, w.Body.String())
 	}
 	// Synchronous: the page is already pushed when the request returns.
-	if out := runGitCmdOutput(t, bareDir, "show", "main:README.md"); !strings.Contains(out, "genproj") {
+	if out := runGitCmdOutput(t, bareDir, "show", "main:README.md"); !strings.Contains(out, "[genproj](https://github.com/o/genproj) - Makes things.") {
 		t.Errorf("README after generate is missing the project:\n%s", out)
 	}
 }
+
+// The page follows the usual awesome-list layout: badge, blockquote, Contents
+// linking to each section, and "- [Name](url) - Description." entries.
+func TestBuildAwesomeReadmeAwesomeListFormat(t *testing.T) {
+	targets := []GitLabSyncTarget{
+		{RepoID: "1", RepoName: "retroarch", RepoURL: "https://x/retroarch", Platform: "github", Description: "  cross-platform\nfrontend for emulators "},
+		{RepoID: "2", RepoName: "Jellyfin", RepoURL: "https://x/jellyfin", Platform: "github", Description: "The Free Software Media System!"},
+		{RepoID: "3", RepoName: "nodesc", RepoURL: "https://x/nodesc", Platform: "github"},
+	}
+	tags := map[string][]string{"1": {"Emulators & Games"}, "2": {"Contents"}}
+	out := buildAwesomeReadme(targets, tags, nil)
+
+	for _, want := range []string{
+		"# Awesome Repos [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)\n\n> ",
+		"## Contents\n\n- [Contents](#contents-1)\n- [Emulators & Games](#emulators-games)\n- [Other](#other)\n",
+		"- [retroarch](https://x/retroarch) - Cross-platform frontend for emulators.\n",
+		"- [Jellyfin](https://x/jellyfin) - The Free Software Media System!\n",
+		"- [nodesc](https://x/nodesc)\n",
+		"Do not edit by hand",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+}
+

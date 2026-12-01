@@ -474,7 +474,7 @@ func (s *Store) GitLabTokenInvalidURL(userID string) string {
 // appear here until settings are saved.
 func (s *Store) GetAllEnabledGitLabSyncTargets() []GitLabSyncTarget {
 	rows, err := s.db.Query(`
-		SELECT ur.user_id, r.id, r.name, r.repo_url, r.platform,
+		SELECT ur.user_id, r.id, r.name, r.repo_url, r.platform, r.description,
 		       gs.gitlab_url, gs.gitlab_token, gs.gitlab_group,
 		       ur.gitlab_project_path, ur.gitlab_sync_frequency, ur.last_gitlab_sync_at
 		FROM user_repos ur
@@ -491,7 +491,7 @@ func (s *Store) GetAllEnabledGitLabSyncTargets() []GitLabSyncTarget {
 
 func (s *Store) GetUserGitLabSyncTargets(userID string) []GitLabSyncTarget {
 	rows, err := s.db.Query(`
-		SELECT ur.user_id, r.id, r.name, r.repo_url, r.platform,
+		SELECT ur.user_id, r.id, r.name, r.repo_url, r.platform, r.description,
 		       gs.gitlab_url, gs.gitlab_token, gs.gitlab_group,
 		       ur.gitlab_project_path, ur.gitlab_sync_frequency, ur.last_gitlab_sync_at
 		FROM user_repos ur
@@ -511,7 +511,7 @@ func scanGitLabSyncTargets(rows *sql.Rows) []GitLabSyncTarget {
 	for rows.Next() {
 		var t GitLabSyncTarget
 		var lastSync string
-		if err := rows.Scan(&t.UserID, &t.RepoID, &t.RepoName, &t.RepoURL, &t.Platform,
+		if err := rows.Scan(&t.UserID, &t.RepoID, &t.RepoName, &t.RepoURL, &t.Platform, &t.Description,
 			&t.GitLabURL, &t.GitLabToken, &t.GitLabGroup, &t.GitLabProjectPath, &t.Frequency, &lastSync); err != nil {
 			log.Printf("⚠ Failed to scan gitlab sync target: %v", err)
 			continue
