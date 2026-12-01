@@ -241,6 +241,40 @@ function closeAccountPanel() {
     document.getElementById('account-panel').classList.remove('open');
 }
 
+// One collapsible group in the account panel. Which groups are open is
+// remembered per browser; first visit opens only "Email & feeds".
+function acctGroup(parent, key, title, status) {
+    var open;
+    try { open = JSON.parse(localStorage.getItem('acct_open')); } catch (e) {}
+    if (!Array.isArray(open)) open = ['email'];
+    var det = document.createElement('details');
+    det.className = 'acct-group';
+    det.open = open.indexOf(key) !== -1;
+    var sum = document.createElement('summary');
+    var t = document.createElement('span');
+    t.className = 'acct-group-title';
+    t.textContent = title;
+    var st = document.createElement('span');
+    st.className = 'acct-group-status';
+    st.textContent = status;
+    sum.appendChild(t);
+    sum.appendChild(st);
+    det.appendChild(sum);
+    var inner = document.createElement('div');
+    inner.className = 'acct-group-body';
+    det.appendChild(inner);
+    det.addEventListener('toggle', function() {
+        var cur;
+        try { cur = JSON.parse(localStorage.getItem('acct_open')); } catch (e) {}
+        if (!Array.isArray(cur)) cur = ['email'];
+        cur = cur.filter(function(k) { return k !== key; });
+        if (det.open) cur.push(key);
+        try { localStorage.setItem('acct_open', JSON.stringify(cur)); } catch (e) {}
+    });
+    parent.appendChild(det);
+    return inner;
+}
+
 function loadAccountPanel() {
     var body = document.getElementById('account-panel-body');
 
@@ -266,6 +300,12 @@ function loadAccountPanel() {
             var title = !smtpOk ? 'Email not configured' : (!verifiedOk ? 'Verify your email to enable' : '');
 
             body.textContent = '';
+            var glReady = !!(gitlabSettings.gitlab_url && gitlabSettings.has_token);
+            var gEmail = acctGroup(body, 'email', 'Email & feeds', settings.email_digest ? 'Daily summary on' : 'Daily summary off');
+            var gGitLab = acctGroup(body, 'gitlab', 'GitLab backup',
+                !glReady ? 'Not set up' : 'Connected' + (gitlabSettings.awesome_enabled ? ' \u00b7 Awesome page on' : ''));
+            var gTags = acctGroup(body, 'tags', 'Tags', tagList.length ? tagList.length + ' tag' + (tagList.length === 1 ? '' : 's') : 'None yet');
+            var gImport = acctGroup(body, 'import', 'Import', 'From newreleases.io');
 
             // Username row
             var userSection = document.createElement('div');
@@ -278,7 +318,7 @@ function loadAccountPanel() {
             userValue.textContent = currentUser ? currentUser.email : '';
             userSection.appendChild(userLabel);
             userSection.appendChild(userValue);
-            body.appendChild(userSection);
+            gEmail.appendChild(userSection);
 
             // Daily email summary toggle row
             var row = document.createElement('div');
@@ -299,7 +339,7 @@ function loadAccountPanel() {
 
             row.appendChild(lbl);
             row.appendChild(chk);
-            body.appendChild(row);
+            gEmail.appendChild(row);
 
             var rssToken = currentUser && currentUser.rss_token;
             if (rssToken) {
@@ -333,14 +373,14 @@ function loadAccountPanel() {
                 };
                 rssRow.appendChild(copyBtn);
                 rssSection.appendChild(rssRow);
-                body.appendChild(rssSection);
+                gEmail.appendChild(rssSection);
             }
 
             var ghSection = document.createElement('div');
             ghSection.style.cssText = 'padding:0.75rem 0;border-top:1px solid var(--slate-border)';
             var ghLabel = document.createElement('div');
             ghLabel.style.cssText = 'font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:0.4rem';
-            ghLabel.textContent = 'GitHub token';
+            ghLabel.textContent = 'GitHub token (for cloning)';
             ghSection.appendChild(ghLabel);
             var ghInput = document.createElement('input');
             ghInput.type = 'password';
@@ -368,13 +408,12 @@ function loadAccountPanel() {
                 ghClear.onclick = function() { saveGitHubToken(''); };
                 ghSection.appendChild(ghClear);
             }
-            body.appendChild(ghSection);
 
             var glSection = document.createElement('div');
             glSection.style.cssText = 'padding:0.75rem 0;border-top:1px solid var(--slate-border)';
             var glLabel = document.createElement('div');
             glLabel.style.cssText = 'font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:0.4rem';
-            glLabel.textContent = 'GitLab Sync';
+            glLabel.textContent = 'GitLab server';
             glSection.appendChild(glLabel);
 
             var glUrlInput = document.createElement('input');
@@ -439,15 +478,15 @@ function loadAccountPanel() {
             awesomeNameInput.style.cssText = 'width:100%;margin-top:0.3rem;box-sizing:border-box';
             glSection.appendChild(awesomeNameInput);
 
-            body.appendChild(glSection);
-            body.appendChild(buildSyncQueueSection());
+            gGitLab.appendChild(glSection);
+            gGitLab.appendChild(ghSection);
+            gGitLab.appendChild(buildSyncQueueSection());
 
             var tagSection = document.createElement('div');
             tagSection.style.cssText = 'margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--slate-border)';
             var tagTitle = document.createElement('div');
             tagTitle.className = 'settings-section-title';
             tagTitle.textContent = 'Tags';
-            tagSection.appendChild(tagTitle);
             var tagHint = document.createElement('div');
             tagHint.className = 'settings-hint';
             tagHint.style.marginBottom = '0.6rem';
@@ -471,14 +510,13 @@ function loadAccountPanel() {
                 lab.appendChild(inp);
                 tagSection.appendChild(lab);
             });
-            body.appendChild(tagSection);
+            gTags.appendChild(tagSection);
 
             var impSection = document.createElement('div');
             impSection.style.cssText = 'margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--slate-border)';
             var impTitle = document.createElement('div');
             impTitle.className = 'settings-section-title';
             impTitle.textContent = 'Import from newreleases.io';
-            impSection.appendChild(impTitle);
             var impHint = document.createElement('div');
             impHint.className = 'settings-hint';
             impHint.style.marginBottom = '0.6rem';
@@ -515,7 +553,7 @@ function loadAccountPanel() {
                     .then(function() { impBtn.disabled = false; impBtn.textContent = 'Import projects'; });
             };
             impSection.appendChild(impBtn);
-            body.appendChild(impSection);
+            gImport.appendChild(impSection);
         })
         .catch(function() {
             body.textContent = '';

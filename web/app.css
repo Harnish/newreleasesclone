@@ -211,7 +211,7 @@ body {
 }
 .add-panel         { width: 300px; }
 .settings-panel    { width: 380px; }
-.account-panel     { width: 300px; }
+.account-panel     { width: 380px; }
 .add-panel.open, .settings-panel.open, .account-panel.open {
     transform: translateX(0);
     visibility: visible;
@@ -560,3 +560,19 @@ img.proj-icon { object-fit: contain; background: var(--text-primary); padding: 1
 .releases-title { margin: 0; }
 .skip-link { position: absolute; left: 0.5rem; top: -3rem; background: var(--action-blue-deep); color: #fff; padding: 0.5rem 0.8rem; border-radius: var(--r-md); z-index: 300; }
 .skip-link:focus { top: 0.5rem; }
+
+/* ---- Account panel groups ---- */
+.acct-group { border-top: 1px solid var(--slate-border); }
+.acct-group summary {
+    display: flex; align-items: baseline; gap: 0.6rem;
+    padding: 0.8rem 0; cursor: pointer; list-style: none;
+}
+.acct-group summary::-webkit-details-marker { display: none; }
+.acct-group summary::before { content: "\25B8"; color: var(--text-muted); transition: transform 0.15s; }
+.acct-group[open] > summary::before { transform: rotate(90deg); }
+.acct-group summary:focus-visible { outline: 2px solid var(--signal-blue); outline-offset: 2px; }
+.acct-group-title { font-weight: 600; font-size: var(--fs-base); }
+.acct-group-status { margin-left: auto; font-size: var(--fs-xs); color: var(--text-muted); text-align: right; }
+.acct-group-body { padding: 0 0 1rem; }
+/* Sections inside a group drop their own top rule; the group header provides it */
+.acct-group-body > :first-child { border-top: none !important; margin-top: 0 !important; padding-top: 0 !important; }

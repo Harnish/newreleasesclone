@@ -12,10 +12,11 @@ Demo data from a throwaway instance.
 
 | Project detail | Account settings |
 |---|---|
-| ![Project popup with description and last 10 versions](docs/screenshots/project-detail.jpg) | ![Account settings: email digest, RSS feed, GitHub token, GitLab sync, tags](docs/screenshots/account-settings.jpg) |
+| ![Project popup with description and last 10 versions](docs/screenshots/project-detail.jpg) | ![Account settings grouped into Email & feeds, GitLab backup, Tags and Import, each with a status line](docs/screenshots/account-settings.jpg) |
 
 ## Features
 
+- **Account settings**: ⚙ in the header opens four collapsible groups (Email & feeds, GitLab backup, Tags, Import); each header shows its current state, and the open/closed choice is remembered per browser
 - **Import from newreleases.io**: Account Settings → paste an API key to bring over your GitHub, GitLab, npm, PyPI and Docker Hub projects
 - **Multi-platform**: GitHub, GitLab, NPM, PyPI, Docker Hub, Helm (Artifact Hub & custom repos)
 - **User accounts**: Register/login with session-based auth; each user tracks their own set of projects
