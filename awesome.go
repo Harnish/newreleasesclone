@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // buildAwesomeReadme renders a Markdown README of targets. Projects are grouped
@@ -145,14 +146,32 @@ func (s *Store) syncAwesomePage(userID string) error {
 	return pushGeneratedContent(pushURL, map[string]string{"README.md": content})
 }
 
+// awesomeDebounce is how long the Awesome page waits after the last change
+// before rebuilding, so a burst of tag edits becomes one push. A var for tests.
+var awesomeDebounce = 10 * time.Second
+
 // syncAwesomePageInBackground regenerates the Awesome page after a change that
 // affects it (project removed, backup turned off, tags edited) without making
-// the request wait on GitLab. A no-op for users without the page enabled.
+// the request wait on GitLab. Each call restarts the user's awesomeDebounce
+// timer, so the page is rebuilt once the changes stop. A no-op for users
+// without the page enabled.
 func (s *Store) syncAwesomePageInBackground(userID string) {
-	go func() {
+	s.awesomeTimersMu.Lock()
+	defer s.awesomeTimersMu.Unlock()
+	if t, ok := s.awesomeTimers[userID]; ok {
+		t.Reset(awesomeDebounce)
+		return
+	}
+	if s.awesomeTimers == nil {
+		s.awesomeTimers = map[string]*time.Timer{}
+	}
+	s.awesomeTimers[userID] = time.AfterFunc(awesomeDebounce, func() {
+		s.awesomeTimersMu.Lock()
+		delete(s.awesomeTimers, userID)
+		s.awesomeTimersMu.Unlock()
 		if err := s.syncAwesomePage(userID); err != nil {
 			log.Printf("⚠ awesome page sync failed for user=%s: %v", userID, err)
 			s.noteGitLabAuth(userID, err)
 		}
-	}()
+	})
 }

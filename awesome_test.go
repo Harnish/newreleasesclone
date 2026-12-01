@@ -103,6 +103,7 @@ func TestSyncAwesomePageCreatesAndPushes(t *testing.T) {
 // The Awesome page is rebuilt right away when a project is removed, its backup
 // is turned off, or its tags change, not only after the next successful sync.
 func TestAwesomePageRebuiltOnProjectAndTagChanges(t *testing.T) {
+	setAwesomeDebounce(t, 20*time.Millisecond)
 	s := newTestStore(t)
 	oldStore := store
 	store = s
@@ -162,4 +163,57 @@ func TestAwesomePageRebuiltOnProjectAndTagChanges(t *testing.T) {
 
 	call(handleTags, http.MethodPost, "/api/tags", `{"tag":"Emulator","description":"Runs old consoles"}`)
 	waitFor("showed the tag description", func(r string) bool { return strings.Contains(r, "Runs old consoles") })
+}
+
+func setAwesomeDebounce(t *testing.T, d time.Duration) {
+	old := awesomeDebounce
+	awesomeDebounce = d
+	t.Cleanup(func() { awesomeDebounce = old })
+}
+
+// A burst of tag edits inside the debounce window is pushed once, with the final state.
+func TestAwesomePageTagBurstPushesOnce(t *testing.T) {
+	setAwesomeDebounce(t, 300*time.Millisecond)
+	s := newTestStore(t)
+	oldStore := store
+	store = s
+	defer func() { store = oldStore }()
+
+	userID, _ := newTestAuth(t, s)
+	repoID, _ := s.AddRepo(userID, Project{Name: "proj", Platform: "github", RepoURL: "https://github.com/o/proj"})
+	bareDir := t.TempDir()
+	runGitCmd(t, bareDir, "init", "--bare", "-b", "main")
+	runGitCmd(t, bareDir, "config", "core.logAllRefUpdates", "always") // one reflog line per push
+	s.SaveGitLabSettings(userID, "https://gitlab.example.com", "tok", "")
+	s.SetAwesomeConfig(userID, "awesome", true)
+	s.SetAwesomeGitLabPath(userID, "file://"+bareDir)
+	s.SetProjectGitLabSync(userID, repoID, true, "daily")
+
+	pushes := func() int {
+		out, _ := exec.Command("git", "-C", bareDir, "reflog", "show", "main").Output()
+		return strings.Count(string(out), "\n")
+	}
+
+	for _, tag := range []string{"a", "b", "c", "d", "final"} {
+		w := httptest.NewRecorder()
+		body := `{"repo_id":"` + repoID + `","tags":["` + tag + `"]}`
+		handleProjectTags(w, httptest.NewRequest(http.MethodPost, "/api/project-tags", strings.NewReader(body)), userID)
+		if w.Code != http.StatusOK {
+			t.Fatalf("POST /api/project-tags = %d %s", w.Code, w.Body.String())
+		}
+	}
+	if n := pushes(); n != 0 {
+		t.Fatalf("pushed %d times during the burst, want 0 until the debounce expires", n)
+	}
+	for deadline := time.Now().Add(10 * time.Second); pushes() == 0 && time.Now().Before(deadline); {
+		time.Sleep(50 * time.Millisecond)
+	}
+	time.Sleep(3 * awesomeDebounce) // room for any stray extra push
+	if n := pushes(); n != 1 {
+		t.Fatalf("pushes = %d, want 1", n)
+	}
+	out, _ := exec.Command("git", "-C", bareDir, "show", "main:README.md").Output()
+	if !strings.Contains(string(out), "final") || strings.Contains(string(out), "## a") {
+		t.Errorf("README does not carry only the final tag:\n%s", out)
+	}
 }

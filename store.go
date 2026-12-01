@@ -35,6 +35,9 @@ type Store struct {
 
 	gitlabSyncing sync.Map // "user/repo" -> struct{} while a GitLab sync for it runs
 	awesomeLocks  sync.Map // userID -> *sync.Mutex, one Awesome page push per user at a time
+
+	awesomeTimersMu sync.Mutex
+	awesomeTimers   map[string]*time.Timer // userID -> pending debounced Awesome rebuild
 }
 
 type pushSub struct {
