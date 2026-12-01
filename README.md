@@ -29,7 +29,7 @@ Demo data from a throwaway instance.
 - **Pagination**: 10, 20 or 50 projects per page; projects with no visible releases yet still get a card
 - **Platform links**: the platform badge (GITHUB, NPM, …) next to a project name opens the project on that platform
 - **Smart add form**: Platform-aware input (e.g. `owner/repo` for GitHub, package name for npm); "Other" option auto-detects platform from any pasted URL
-- **Browser push notifications**: Click 🔔 in the header to subscribe; notifications fire when a new release is detected on any tracked repo
+- **Browser push notifications**: Click 🔔 in the header, or use the "Push notifications" switch under Account settings → Email & feeds, to subscribe this browser; notifications fire when a new release is detected on any tracked repo
 - **Email notifications**: Opt-in per project — a daily digest of the previous day's releases, and/or an immediate plain-text email the moment a new release is detected (requires SMTP configured and a verified email)
 - **Webhooks**: Per-project outbound webhooks with optional HMAC-SHA256 signing; managed inline from the Projects tab. Delivery uses the same SSRF guard as GitLab sync (private/loopback addresses refused, redirects not followed)
 - **GitLab token check**: if GitLab stops accepting your saved token (expired or revoked), a banner links straight to the token page on your own GitLab server; it clears when you save a new token or a sync succeeds

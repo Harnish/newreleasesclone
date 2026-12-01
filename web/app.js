@@ -341,6 +341,22 @@ function loadAccountPanel() {
             row.appendChild(chk);
             gEmail.appendChild(row);
 
+            // Push is a subscription of this browser, not an account setting
+            var pushRow = document.createElement('div');
+            pushRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.6rem 0;border-top:1px solid var(--slate-border)';
+            var pushLbl = document.createElement('label');
+            pushLbl.htmlFor = 'push-toggle';
+            pushLbl.style.cssText = 'font-size:var(--fs-base);cursor:pointer';
+            pushLbl.innerHTML = 'Push notifications <span style="color:var(--text-muted);font-size:var(--fs-xs)">(this browser)</span>';
+            var pushChk = document.createElement('input');
+            pushChk.type = 'checkbox';
+            pushChk.id = 'push-toggle';
+            pushChk.onchange = function() { toggleNotifications(); };
+            pushRow.appendChild(pushLbl);
+            pushRow.appendChild(pushChk);
+            gEmail.appendChild(pushRow);
+            updateNotifBtn();
+
             var rssToken = currentUser && currentUser.rss_token;
             if (rssToken) {
                 var rssSection = document.createElement('div');
@@ -1733,8 +1749,16 @@ function urlBase64ToUint8Array(b64) {
 }
 
 function updateNotifBtn() {
+    var chk = document.getElementById('push-toggle');
+    if (chk) {
+        var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        chk.checked = !!_pushSub;
+        chk.disabled = !supported || Notification.permission === 'denied';
+        chk.title = !supported ? 'Not supported in this browser'
+            : (chk.disabled ? 'Notifications blocked \u2014 check browser site settings' : '');
+    }
     var btn = document.getElementById('notif-btn');
-    if (!btn) return;
+    if (!btn || !('Notification' in window)) return;
     var denied = Notification.permission === 'denied';
     if (denied) {
         btn.title = 'Notifications blocked — check browser site settings';
@@ -1770,6 +1794,7 @@ function initNotifications() {
 function toggleNotifications() {
     if (Notification.permission === 'denied') {
         toast('Notifications are blocked. Enable them in your browser site settings.', 'err');
+        updateNotifBtn();
         return;
     }
     if (_pushSub) {
@@ -1785,6 +1810,7 @@ function toggleNotifications() {
             updateNotifBtn();
             toast('Push notifications disabled.', 'inf');
         }).catch(function(err) {
+            updateNotifBtn();
             toast('Error: ' + err, 'err');
         });
         return;
@@ -1814,6 +1840,8 @@ function toggleNotifications() {
             updateNotifBtn();
             toast('Push notifications enabled!', 'ok');
         }).catch(function(err) {
+            _pushSub = null;
+            updateNotifBtn();
             toast('Failed to enable notifications: ' + err, 'err');
         });
     });
