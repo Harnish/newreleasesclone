@@ -12,7 +12,7 @@ function toast(msg, type) {
     el.textContent = msg;
     el.className = 'toast show ' + (type || 'ok');
     clearTimeout(_toastTimer);
-    _toastTimer = setTimeout(function() { el.classList.remove('show'); }, 3500);
+    _toastTimer = setTimeout(function() { el.classList.remove('show'); }, 5000);
 }
 
 function fmtAge(iso) {
