@@ -93,7 +93,12 @@ func buildAwesomeReadme(targets []GitLabSyncTarget, tags map[string][]string, de
 func writeItems(b *strings.Builder, items []GitLabSyncTarget) {
 	sort.Slice(items, func(i, j int) bool { return strings.ToLower(items[i].RepoName) < strings.ToLower(items[j].RepoName) })
 	for _, t := range items {
-		b.WriteString(fmt.Sprintf("- [%s](%s)", t.RepoName, t.RepoURL))
+		// Link the local GitLab backup; upstream only until the first sync creates it.
+		url := strings.TrimSuffix(t.GitLabProjectPath, ".git")
+		if url == "" {
+			url = t.RepoURL
+		}
+		b.WriteString(fmt.Sprintf("- [%s](%s)", t.RepoName, url))
 		if d := listDescription(t.Description); d != "" {
 			b.WriteString(" - " + d)
 		}

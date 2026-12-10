@@ -13,6 +13,7 @@
 
 ## Done
 
+- [x] **Awesome page links the local backups** — entries linked upstream (GitHub etc.); each now links its mirror on your GitLab server (the saved project URL without `.git`), falling back to upstream only until the first sync creates the mirror
 - [x] **Awesome page push rejected ("not allowed to force push")** — GitLab protects the default branch and refuses force pushes, and every Awesome update force-pushed a brand-new one-commit history. It now fetches the current `main`, commits the new README on top and pushes a normal fast-forward (starting `main` if the project is empty); nothing is pushed when the page is unchanged
 - [x] **Awesome page looks like an awesome list** — awesome badge after the title, a one-line blockquote, a Contents list linking to each section (anchors match GitLab's heading IDs), entries as `- [Name](url) - Description.` using each repo's upstream description (one line, capitalised, full stop added), names sorted case-insensitively, tag descriptions in italics, untagged projects under "Other", platform headings spelled properly (GitHub, PyPI, Docker Hub…), and the "generated, do not edit" note moved to a footer
 - [x] **"Generate page" button** — Account settings → GitLab backup has a button under the Awesome repo name that rebuilds and pushes the Awesome page right away (no 10s wait) and reports GitLab's error if the push fails. `POST /api/gitlab-settings/awesome/generate`; 400 when the page is turned off; 10 per minute per user

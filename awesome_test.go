@@ -15,7 +15,8 @@ import (
 func TestBuildAwesomeReadmeGroupsByPlatform(t *testing.T) {
 	targets := []GitLabSyncTarget{
 		{RepoName: "kubernetes", RepoURL: "https://github.com/kubernetes/kubernetes", Platform: "github"},
-		{RepoName: "zeta", RepoURL: "https://github.com/o/zeta", Platform: "github"},
+		{RepoName: "zeta", RepoURL: "https://github.com/o/zeta", Platform: "github",
+			GitLabProjectPath: "https://gitlab.local/backups/o/zeta.git"},
 		{RepoName: "some-gl-project", RepoURL: "https://gitlab.com/o/some-gl-project", Platform: "gitlab"},
 	}
 	out := buildAwesomeReadme(targets, nil, nil)
@@ -31,6 +32,9 @@ func TestBuildAwesomeReadmeGroupsByPlatform(t *testing.T) {
 	}
 	if !strings.Contains(out, "[kubernetes](https://github.com/kubernetes/kubernetes)") {
 		t.Errorf("expected a markdown link for kubernetes, got:\n%s", out)
+	}
+	if !strings.Contains(out, "[zeta](https://gitlab.local/backups/o/zeta)") {
+		t.Errorf("expected zeta to link its local GitLab backup, got:\n%s", out)
 	}
 }
 
