@@ -1147,9 +1147,20 @@ function releasesSig(rels, projs) {
     return rels.map(function(r) { return r.id; }).join() + '|' + projs.map(function(p) { return p.id; }).join();
 }
 
+// Reload when the server runs a different build than this page came from.
+// Waits while a panel or dialog is open so typed input isn't lost; the next
+// poll tries again. Only called from the poll, never on page load, so a
+// rolling deploy serving mixed builds can't cause a reload loop.
+function reloadIfNewBuild(res) {
+    var build = document.querySelector('.build-info').dataset.build;
+    if (!res || !res.build || res.build === build) return;
+    if (document.querySelector('.add-panel.open, .settings-panel.open, .account-panel.open, dialog[open]')) return;
+    location.reload();
+}
+
 function pollReleases() {
     if (!currentUser || document.hidden) return;
-    fetch('/api/refresh-check').catch(function() {});
+    fetch('/api/refresh-check').then(apiJSON).then(reloadIfNewBuild).catch(function() {});
     Promise.all([
         fetch('/api/releases').then(apiJSON),
         fetch('/api/projects').then(apiJSON)

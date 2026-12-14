@@ -13,6 +13,7 @@
 
 ## Done
 
+- [x] **Open tabs reload after a deploy** — `/api/refresh-check` now returns the server's `build`; the 5-minute/tab-focus poll compares it with the build the page was served from and reloads when they differ. Waits while the add/settings/account panel or a dialog is open so typed input isn't lost. Tabs opened before this build need one manual reload
 - [x] **Awesome page links the local backups** — entries linked upstream (GitHub etc.); each now links its mirror on your GitLab server (the saved project URL without `.git`), falling back to upstream only until the first sync creates the mirror
 - [x] **Awesome page push rejected ("not allowed to force push")** — GitLab protects the default branch and refuses force pushes, and every Awesome update force-pushed a brand-new one-commit history. It now fetches the current `main`, commits the new README on top and pushes a normal fast-forward (starting `main` if the project is empty); nothing is pushed when the page is unchanged
 - [x] **Awesome page looks like an awesome list** — awesome badge after the title, a one-line blockquote, a Contents list linking to each section (anchors match GitLab's heading IDs), entries as `- [Name](url) - Description.` using each repo's upstream description (one line, capitalised, full stop added), names sorted case-insensitively, tag descriptions in italics, untagged projects under "Other", platform headings spelled properly (GitHub, PyPI, Docker Hub…), and the "generated, do not edit" note moved to a footer

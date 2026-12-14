@@ -51,6 +51,7 @@ func requestBaseURL(r *http.Request) string {
 
 func handleHome(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache") // a reload after a deploy must get the new page
 	w.Write(indexHTML)
 }
 
@@ -441,6 +442,7 @@ func handleRefreshCheck(w http.ResponseWriter, r *http.Request, userID string) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"refreshed_count": len(stale),
 		"stale_projects":  stale,
+		"build":           buildVersion(),
 	})
 }
 

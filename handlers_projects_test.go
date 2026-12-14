@@ -182,6 +182,10 @@ func TestHandleRefreshCheck(t *testing.T) {
 	if _, ok := result["refreshed_count"]; !ok {
 		t.Error("Expected 'refreshed_count' in response")
 	}
+	// The UI reloads when this differs from the build its page came from.
+	if result["build"] != buildVersion() || !strings.Contains(string(indexHTML), `data-build="`+buildVersion()+`"`) {
+		t.Errorf("build = %v, want %q in both response and index.html", result["build"], buildVersion())
+	}
 }
 
 // TestHandleRefreshProject tests the POST /api/refresh endpoint
