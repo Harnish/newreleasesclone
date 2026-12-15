@@ -33,7 +33,7 @@ Demo data from a throwaway instance.
 - **Email notifications**: Opt-in per project — a daily digest of the previous day's releases, and/or an immediate plain-text email the moment a new release is detected (requires SMTP configured and a verified email)
 - **Webhooks**: Per-project outbound webhooks with optional HMAC-SHA256 signing; managed inline from the Projects tab. Delivery uses the same SSRF guard as GitLab sync (private/loopback addresses refused, redirects not followed)
 - **GitLab token check**: if GitLab stops accepting your saved token (expired or revoked), a banner links straight to the token page on your own GitLab server; it clears when you save a new token or a sync succeeds
-- **Tags**: label projects with tags of your own (e.g. "Emulator", "Self hosted") from a project's settings panel; filter the list by tag with the chips above it, describe each tag in Account settings, and the generated Awesome page groups projects by tag with those descriptions
+- **Tags**: label projects with tags of your own (e.g. "Emulator", "Self hosted") when adding a project (comma-separated) or later from its settings panel; filter the list by tag with the chips above it, describe each tag in Account settings, and the generated Awesome page groups projects by tag with those descriptions
 - **GitLab sync**: Register your own GitLab instance + API token (Account Settings), then opt any GitHub/GitLab project into a daily/weekly/monthly mirror push. The `[BACKUP]` link on a project shows when its last successful backup finished. Optional "Awesome" README in the usual awesome-list layout (badge, Contents, `- [Name](url) - Description.` entries linking each project's GitLab backup (upstream until its first sync) with its upstream description; grouped by tag, or by platform when you have no tags), auto-generated and pushed to a GitLab project under your namespace; it is rebuilt after each successful backup and 10 seconds after you delete a project, turn its backup off, or change tags or tag descriptions (changes made close together are pushed once); the "Generate page" button under the Awesome repo name rebuilds it on demand. An optional GitHub token (Account Settings) is used when cloning GitHub repos for the mirror, so private repos work. The Account panel's "GitLab sync queue" lists every sync-enabled project with its status and, only while it is failing, the last sync error (a one-line summary that expands to the full text)
 - **Auto-refresh**: Stale repos (>30 min) are refreshed in the background on page load; the Releases view polls every 5 minutes (and when the tab regains focus) and picks up new releases without a reload
 - **Reload after an upgrade**: the same poll compares the server's build with the one the open page came from and reloads the page when a new build has been deployed (it waits while a settings panel or dialog is open)
@@ -91,7 +91,7 @@ All data endpoints require a valid session cookie (set by `/api/login` or `/api/
 | `POST` | `/api/logout` | Sign out |
 | `GET` | `/api/me` | Current user |
 | `GET` | `/api/projects` | List tracked projects |
-| `POST` | `/api/projects` | Add project `{name, platform, repo_url}`; `409` if you already track it |
+| `POST` | `/api/projects` | Add project `{name, platform, repo_url, tags?}`; `409` if you already track it |
 | `DELETE` | `/api/projects?id=<id>` | Stop tracking a project |
 | `GET` | `/api/releases` | All releases for tracked projects |
 | `POST` | `/api/refresh?id=<id>` | Refresh a specific project |

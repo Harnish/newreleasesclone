@@ -399,6 +399,11 @@ func handleProjects(w http.ResponseWriter, r *http.Request, userID string) {
 				return
 			}
 		}
+		tags, err := normalizeTags(p.Tags) // validate before adding, so a bad tag adds nothing
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		repoID, err := store.AddRepo(userID, p)
 		if errors.Is(err, errAlreadyTracked) {
 			http.Error(w, "You are already tracking "+p.Name+".", http.StatusConflict)
@@ -408,6 +413,14 @@ func handleProjects(w http.ResponseWriter, r *http.Request, userID string) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		if len(tags) > 0 {
+			if _, err := store.SetProjectTags(userID, repoID, tags); err != nil {
+				log.Printf("add project %s: saving tags: %v", repoID, err) // project is added; tags can be set in its settings
+			} else {
+				store.syncAwesomePageInBackground(userID)
+			}
+		}
+		p.Tags = tags
 		go store.RefreshProject(repoID)
 		p.ID = repoID
 		p.LastRefresh = time.Now()

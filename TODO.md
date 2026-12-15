@@ -13,6 +13,7 @@
 
 ## Done
 
+- [x] **Tags in the Add Project form** — optional comma-separated "Tags" field; `POST /api/projects` accepts `tags` and validates them (same 40-char / 10-tag limits) before adding, so a bad tag adds nothing. Saving tags also rebuilds the Awesome page
 - [x] **Open tabs reload after a deploy** — `/api/refresh-check` now returns the server's `build`; the 5-minute/tab-focus poll compares it with the build the page was served from and reloads when they differ. Waits while the add/settings/account panel or a dialog is open so typed input isn't lost. Tabs opened before this build need one manual reload
 - [x] **Awesome page links the local backups** — entries linked upstream (GitHub etc.); each now links its mirror on your GitLab server (the saved project URL without `.git`), falling back to upstream only until the first sync creates the mirror
 - [x] **Awesome page push rejected ("not allowed to force push")** — GitLab protects the default branch and refuses force pushes, and every Awesome update force-pushed a brand-new one-commit history. It now fetches the current `main`, commits the new README on top and pushes a normal fast-forward (starting `main` if the project is empty); nothing is pushed when the page is unchanged

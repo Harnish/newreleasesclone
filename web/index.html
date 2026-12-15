@@ -162,6 +162,10 @@
                         <label for="add-name">Display name</label>
                         <input type="text" name="name" id="add-name" required placeholder="e.g., kubernetes">
                     </div>
+                    <div class="form-group">
+                        <label for="add-tags">Tags <span style="color:var(--text-muted);font-weight:normal">(optional, comma-separated)</span></label>
+                        <input type="text" name="tags" id="add-tags" maxlength="450" autocomplete="off" placeholder="e.g., infra, monitoring">
+                    </div>
                     <button type="submit" class="btn btn-primary" id="add-btn" style="width:100%">Add Project</button>
                 </form>
             </div>

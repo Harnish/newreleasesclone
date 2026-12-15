@@ -77,6 +77,36 @@ func TestHandleProjectsPOST(t *testing.T) {
 	}
 }
 
+func TestHandleProjectsPOSTTags(t *testing.T) {
+	originalStore := store
+	defer func() { store = originalStore }()
+
+	store = newTestStore(t)
+	userID, cookie := newTestAuth(t, store)
+
+	post := func(body string) *httptest.ResponseRecorder {
+		req, _ := http.NewRequest("POST", "/api/projects", strings.NewReader(body))
+		req.AddCookie(cookie)
+		w := httptest.NewRecorder()
+		requireAuth(handleProjects).ServeHTTP(w, req)
+		return w
+	}
+	long := strings.Repeat("x", maxTagLen+1)
+	if w := post(`{"name":"Bad","platform":"npm","repo_url":"https://www.npmjs.com/package/bad","tags":["` + long + `"]}`); w.Code != http.StatusBadRequest {
+		t.Fatalf("too-long tag: got %d, want 400", w.Code)
+	}
+	if n := len(store.GetUserRepos(userID)); n != 0 {
+		t.Fatalf("rejected add still tracked %d projects", n)
+	}
+	if w := post(`{"name":"Good","platform":"npm","repo_url":"https://www.npmjs.com/package/good","tags":[" infra ","Infra","web"]}`); w.Code != http.StatusOK {
+		t.Fatalf("add with tags: got %d %q", w.Code, w.Body.String())
+	}
+	repos := store.GetUserRepos(userID)
+	if len(repos) != 1 || strings.Join(repos[0].Tags, ",") != "infra,web" {
+		t.Errorf("tags = %v, want [infra web]", repos)
+	}
+}
+
 func TestHandleProjectsPOSTDuplicate(t *testing.T) {
 	originalStore := store
 	defer func() { store = originalStore }()

@@ -1734,6 +1734,7 @@ document.getElementById('add-form').addEventListener('submit', function(e) {
     var btn = document.getElementById('add-btn');
     var data = {};
     new FormData(e.target).forEach(function(v, k) { data[k] = v; });
+    data.tags = (data.tags || '').split(',').map(function(t) { return t.trim(); }).filter(Boolean);
 
     if (data.platform === 'other') {
         var detected = detectPlatform(data.repo_url);
