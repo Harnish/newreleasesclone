@@ -43,6 +43,8 @@ type Project struct {
 	Tags                []string  `json:"tags"`                   // this user's tags for the project
 	Description         string    `json:"description,omitempty"`  // upstream project description, "" until looked up
 	IconVersion         int64     `json:"icon_version,omitempty"` // unix time the icon was fetched; 0 = no icon
+	Archived            bool      `json:"archived"`               // upstream repo archived; automatic refreshes skip it
+	Gone                bool      `json:"gone"`                   // upstream returned 404 (removed); automatic refreshes skip it
 	GitLabSyncEnabled   bool      `json:"gitlab_sync_enabled"`
 	GitLabSyncFrequency string    `json:"gitlab_sync_frequency,omitempty"`
 	LastGitLabSyncAt    time.Time `json:"last_gitlab_sync_at,omitempty"`

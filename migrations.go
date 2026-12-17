@@ -200,6 +200,12 @@ var migrations = []migration{
 		`ALTER TABLE user_repos ADD COLUMN last_gitlab_success_at TEXT NOT NULL DEFAULT ''`,
 		`UPDATE user_repos SET last_gitlab_success_at = last_gitlab_sync_at WHERE last_gitlab_sync_error = ''`,
 	}},
+	{version: 21, stmts: []string{
+		// Upstream repo is archived (GitHub/GitLab): skipped by automatic refreshes.
+		`ALTER TABLE repos ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
+		// Upstream answered 404 (repo/package removed): also skipped by automatic refreshes.
+		`ALTER TABLE repos ADD COLUMN gone INTEGER NOT NULL DEFAULT 0`,
+	}},
 }
 
 func migrate(db *sql.DB) error { return runMigrations(db, migrations) }

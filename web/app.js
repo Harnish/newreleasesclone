@@ -222,9 +222,12 @@ function openProjectDetail(id) {
     }).join('') || '<p class="detail-empty">No versions yet.</p>';
     document.getElementById('detail-body').innerHTML =
         '<div class="add-panel-title"><span>' + projIconHTML(proj, proj.name || '', proj.platform || '') + ' ' + esc(proj.name || '') +
-        (proj.platform ? ' ' + platformBadge(proj.platform, proj.repo_url) : '') + '</span>' +
+        (proj.platform ? ' ' + platformBadge(proj.platform, proj.repo_url) : '') + (proj && proj.archived ? ' <span class="pre-tag" title="Upstream repository is archived; automatic checks are off. Refresh manually.">archived</span>' : '') +
+        (proj && proj.gone ? ' <span class="pre-tag" title="Upstream returned 404: the repository or package has been removed or renamed. Automatic checks are off.">removed</span>' : '') + '</span>' +
         '<button class="btn btn-ghost" aria-label="Close" onclick="document.getElementById(\'detail-dialog\').close()">&#x2715;</button></div>' +
         (proj.description ? '<p class="detail-desc">' + esc(proj.description) + '</p>' : '') +
+        (proj.archived ? '<p class="detail-desc">This repository is archived upstream, so automatic checks are off. Use refresh to check manually.</p>' : '') +
+        (proj.gone ? '<p class="detail-desc">This repository or package no longer exists upstream (404), so automatic checks are off. It may have been deleted, renamed or made private.</p>' : '') +
         '<div class="settings-section-title">Last ' + rels.length + ' version' + (rels.length === 1 ? '' : 's') + '</div>' + rows;
     document.getElementById('detail-dialog').showModal();
 }
@@ -888,6 +891,8 @@ function buildReleasesHTML(releases, projects) {
                     projIconHTML(proj, pname, platform) +
                     '<button class="proj-name proj-name-btn" title="Show versions" data-id="' + esc(pid) + '" onclick="openProjectDetail(this.dataset.id)">' + esc(pname) + '</button>' +
                     platformBadge(platform, proj && proj.repo_url) +
+                    (proj && proj.archived ? ' <span class="pre-tag" title="Upstream repository is archived; automatic checks are off. Refresh manually.">archived</span>' : '') +
+                    (proj && proj.gone ? ' <span class="pre-tag" title="Upstream returned 404: the repository or package has been removed or renamed. Automatic checks are off.">removed</span>' : '') +
                     backupLink +
                     ((proj && proj.tags) || []).map(function(t) { return '<span class="tag-label">' + esc(t) + '</span>'; }).join('') +
                 '</div>' +

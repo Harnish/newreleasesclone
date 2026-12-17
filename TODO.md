@@ -13,6 +13,8 @@
 
 ## Done
 
+- [x] **Archived upstream repos** — the daily description lookup also reads GitHub's/GitLab's `archived` flag into `repos.archived` (migration 21). Archived repos are left out of the automatic stale refresh and show an `archived` badge on the card and in the popup; the ↻ button still refreshes them by hand, and a manual refresh (once the daily re-check is due) clears the flag if the repo was unarchived. A failed lookup keeps the old flag
+- [x] **Removed upstream repos** — when a refresh finds no releases, the same daily-throttled upstream lookup runs; a 404 sets `repos.gone` (migration 21) and the project shows a `removed` badge (popup explains it may be deleted, renamed or private) and drops out of automatic refreshes. A 200 lookup or any successful refresh clears it. Helm repo (index.yaml) projects aren't checked: no per-chart status
 - [x] **Tags in the Add Project form** — optional comma-separated "Tags" field; `POST /api/projects` accepts `tags` and validates them (same 40-char / 10-tag limits) before adding, so a bad tag adds nothing. Saving tags also rebuilds the Awesome page
 - [x] **Open tabs reload after a deploy** — `/api/refresh-check` now returns the server's `build`; the 5-minute/tab-focus poll compares it with the build the page was served from and reloads when they differ. Waits while the add/settings/account panel or a dialog is open so typed input isn't lost. Tabs opened before this build need one manual reload
 - [x] **Awesome page links the local backups** — entries linked upstream (GitHub etc.); each now links its mirror on your GitLab server (the saved project URL without `.git`), falling back to upstream only until the first sync creates the mirror

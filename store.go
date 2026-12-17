@@ -953,7 +953,7 @@ func (s *Store) GetUserRepos(userID string) []Project {
 		SELECT r.id, r.name, r.platform, r.repo_url, r.last_refresh, r.refresh_count, ur.push_enabled,
 		       ur.email_immediate, ur.include_prereleases,
 		       ur.gitlab_sync_enabled, ur.gitlab_sync_frequency, ur.last_gitlab_sync_at, ur.last_gitlab_sync_error,
-		       ur.last_gitlab_success_at, ur.gitlab_project_path, r.description,
+		       ur.last_gitlab_success_at, ur.gitlab_project_path, r.description, r.archived, r.gone,
 		       CASE WHEN length(ri.data) > 0 THEN ri.fetched_at ELSE 0 END
 		FROM repos r
 		INNER JOIN user_repos ur ON ur.repo_id = r.id
@@ -969,11 +969,11 @@ func (s *Store) GetUserRepos(userID string) []Project {
 	for rows.Next() {
 		var p Project
 		var lastRefresh, lastGitLabSync, lastGitLabSuccess string
-		var pushEnabled, emailImmediate, includePre, gitlabSyncEnabled int
+		var pushEnabled, emailImmediate, includePre, gitlabSyncEnabled, archived, gone int
 		if err := rows.Scan(&p.ID, &p.Name, &p.Platform, &p.RepoURL, &lastRefresh, &p.RefreshCount, &pushEnabled,
 			&emailImmediate, &includePre,
 			&gitlabSyncEnabled, &p.GitLabSyncFrequency, &lastGitLabSync, &p.LastGitLabSyncError,
-			&lastGitLabSuccess, &p.GitLabProjectPath, &p.Description, &p.IconVersion); err != nil {
+			&lastGitLabSuccess, &p.GitLabProjectPath, &p.Description, &archived, &gone, &p.IconVersion); err != nil {
 			log.Printf("⚠ Failed to scan project: %v", err)
 			continue
 		}
@@ -990,6 +990,8 @@ func (s *Store) GetUserRepos(userID string) []Project {
 		p.EmailImmediate = emailImmediate != 0
 		p.IncludePrereleases = includePre != 0
 		p.GitLabSyncEnabled = gitlabSyncEnabled != 0
+		p.Archived = archived != 0
+		p.Gone = gone != 0
 		if p.Tags = tags[p.ID]; p.Tags == nil {
 			p.Tags = []string{}
 		}
@@ -1134,7 +1136,7 @@ func (s *Store) AddRelease(repoID string, r Release) {
 
 func (s *Store) MarkRefreshed(repoID string) {
 	_, err := s.db.Exec(`
-		UPDATE repos SET last_refresh = ?, refresh_count = refresh_count + 1 WHERE id = ?`,
+		UPDATE repos SET last_refresh = ?, refresh_count = refresh_count + 1, gone = 0 WHERE id = ?`,
 		time.Now().Format(time.RFC3339), repoID,
 	)
 	if err != nil {
@@ -1163,7 +1165,7 @@ func (s *Store) GetStaleRepos() []Project {
 		SELECT DISTINCT r.id, r.name, r.platform, r.repo_url, r.last_refresh, r.refresh_count
 		FROM repos r
 		INNER JOIN user_repos ur ON ur.repo_id = r.id
-		WHERE r.last_refresh = '' OR r.last_refresh < ?`, cutoff)
+		WHERE r.archived = 0 AND r.gone = 0 AND (r.last_refresh = '' OR r.last_refresh < ?)`, cutoff)
 	if err != nil {
 		log.Printf("⚠ Failed to query stale repos: %v", err)
 		return []Project{}
@@ -1205,6 +1207,7 @@ func (s *Store) RefreshProject(repoID string) {
 
 	if len(releases) == 0 {
 		log.Printf("⚠ No releases found for %s (%s)", project.Name, project.Platform)
+		s.refreshDescription(project) // daily-throttled upstream lookup; marks the repo gone on a 404
 		return
 	}
 
