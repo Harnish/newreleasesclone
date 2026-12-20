@@ -206,6 +206,11 @@ var migrations = []migration{
 		// Upstream answered 404 (repo/package removed): also skipped by automatic refreshes.
 		`ALTER TABLE repos ADD COLUMN gone INTEGER NOT NULL DEFAULT 0`,
 	}},
+	{version: 22, stmts: []string{
+		// Last refresh attempt, successful or not; the background checker skips repos checked within REFRESH_INTERVAL.
+		`ALTER TABLE repos ADD COLUMN last_checked TEXT NOT NULL DEFAULT ''`,
+		`UPDATE repos SET last_checked = last_refresh`,
+	}},
 }
 
 func migrate(db *sql.DB) error { return runMigrations(db, migrations) }

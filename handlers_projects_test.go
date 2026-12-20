@@ -209,8 +209,8 @@ func TestHandleRefreshCheck(t *testing.T) {
 	if err := json.NewDecoder(w.Body).Decode(&result); err != nil {
 		t.Fatalf("failed to decode response: %v", err)
 	}
-	if _, ok := result["refreshed_count"]; !ok {
-		t.Error("Expected 'refreshed_count' in response")
+	if _, ok := result["stale_projects"]; ok {
+		t.Error("refresh-check must not list repos (it showed other users' projects)")
 	}
 	// The UI reloads when this differs from the build its page came from.
 	if result["build"] != buildVersion() || !strings.Contains(string(indexHTML), `data-build="`+buildVersion()+`"`) {

@@ -124,7 +124,6 @@ function showApp() {
     document.getElementById('username-display').textContent = currentUser.email;
     updateVerifyBanner();
     updateGitLabTokenBanner();
-    fetch('/api/refresh-check').catch(function() {});
     initNotifications();
     if (currentUser.page_size && [10, 20, 50].indexOf(currentUser.page_size) !== -1) {
         pageSize = currentUser.page_size;

@@ -2,6 +2,8 @@ package main
 
 import (
 	"log"
+	"math/rand/v2"
+	"os"
 	"time"
 )
 
@@ -87,5 +89,55 @@ func checkDueGitLabSyncs() {
 		if gitlabSyncDue(t.LastSyncAt, t.Frequency) {
 			go store.syncProjectToGitLab(t)
 		}
+	}
+}
+
+// ---- Release check scheduling ----
+
+// Tunables, read once at startup:
+//
+//	REFRESH_INTERVAL: a repo is checked again once its last check is older than this (default 1h).
+//	REFRESH_TICK: average time between scheduler passes; each pass waits a random 50–150% of it (default 5m).
+var (
+	refreshInterval = envDuration("REFRESH_INTERVAL", time.Hour)
+	refreshTick     = envDuration("REFRESH_TICK", 5*time.Minute)
+)
+
+// envDuration parses a Go duration ("90m", "6h") from env var name, falling
+// back to def when unset, invalid or under a minute.
+func envDuration(name string, def time.Duration) time.Duration {
+	v := os.Getenv(name)
+	if v == "" {
+		return def
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d < time.Minute {
+		log.Printf("⚠ ignoring %s=%q (want a duration of at least 1m, e.g. 30m or 6h); using %s", name, v, def)
+		return def
+	}
+	return d
+}
+
+// jitter returns a random duration in [d/2, 3d/2) so passes don't line up with
+// anything periodic upstream.
+func jitter(d time.Duration) time.Duration {
+	return d/2 + rand.N(d)
+}
+
+// runRefreshScheduler checks, at random intervals averaging refreshTick, every
+// tracked repo not checked within refreshInterval. Repos are refreshed one at a
+// time so a big backlog doesn't burst the upstream APIs. Each attempt stamps
+// last_checked (even on failure), so only the user's ↻ checks it sooner.
+func runRefreshScheduler() {
+	log.Printf("Release checks: every %s per repo, scheduler pass every ~%s", refreshInterval, refreshTick)
+	for {
+		time.Sleep(jitter(refreshTick))
+		checkStaleRepos()
+	}
+}
+
+func checkStaleRepos() {
+	for _, p := range store.GetStaleRepos() {
+		store.RefreshProject(p.ID)
 	}
 }

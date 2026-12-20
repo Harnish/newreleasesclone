@@ -446,17 +446,11 @@ func handleReleases(w http.ResponseWriter, r *http.Request, userID string) {
 	json.NewEncoder(w).Encode(store.GetUserReleases(userID))
 }
 
+// handleRefreshCheck reports the running build so open tabs can reload after a
+// deploy. Refreshing is done by runRefreshScheduler, not by page loads.
 func handleRefreshCheck(w http.ResponseWriter, r *http.Request, userID string) {
 	w.Header().Set("Content-Type", "application/json")
-	stale := store.GetStaleRepos()
-	for _, p := range stale {
-		go store.RefreshProject(p.ID)
-	}
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"refreshed_count": len(stale),
-		"stale_projects":  stale,
-		"build":           buildVersion(),
-	})
+	json.NewEncoder(w).Encode(map[string]string{"build": buildVersion()})
 }
 
 // /api/webhooks — GET list for a repo, POST add, DELETE remove.

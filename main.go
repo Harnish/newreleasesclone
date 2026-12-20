@@ -53,6 +53,7 @@ func main() {
 		go runDailyDigest()
 	}
 	go runGitLabSyncScheduler()
+	go runRefreshScheduler()
 
 	http.HandleFunc("/", handleHome)
 	http.Handle("/static/", staticHandler())

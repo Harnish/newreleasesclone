@@ -48,7 +48,7 @@ Single `main` package, split by concern: `main.go` (wiring/routes), `handlers.go
 
 The HTML/CSS/JS frontend lives in `web/` (`index.html`, `app.css`, `app.js`), embedded with `go:embed` and served at `/` and `/static/` — no build step, no bundler. Edit those files directly; they are plain browser JS (inline `onclick=` handlers rely on globals).
 
-**Refresh system:** Projects are "stale" after 30 minutes. `GET /api/refresh-check` triggers background goroutines for all stale projects. All `RefreshProject` calls are non-blocking (`go store.RefreshProject(...)`). After each refresh, `SaveState()` persists to `state.json`.
+**Refresh system:** `runRefreshScheduler` (scheduler.go) wakes every `REFRESH_TICK` (default 5m, randomized 50–150%) and refreshes, sequentially, repos whose `repos.last_checked` is older than `REFRESH_INTERVAL` (default 1h); archived/gone repos are skipped. `RefreshProject` stamps `last_checked` on every attempt, so failures wait a full interval too; the user's ↻ (`POST /api/refresh`) forces a check. `GET /api/refresh-check` only returns the build (page loads no longer refresh).
 
 **Platform fetchers** read through `fetch(url, limit)` (capped body; use it, not bare `http.Get`): (`fetchGitHubReleases`, `fetchNPMVersions`, `fetchPyPIReleases`, `fetchDockerTags`, `fetchGitLabReleases`) are standalone functions called from `RefreshProject` based on `project.Platform`. GitHub returns up to 30 releases (stable-first); others return 10.
 

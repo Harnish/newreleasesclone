@@ -1136,8 +1136,8 @@ func (s *Store) AddRelease(repoID string, r Release) {
 
 func (s *Store) MarkRefreshed(repoID string) {
 	_, err := s.db.Exec(`
-		UPDATE repos SET last_refresh = ?, refresh_count = refresh_count + 1, gone = 0 WHERE id = ?`,
-		time.Now().Format(time.RFC3339), repoID,
+		UPDATE repos SET last_refresh = ?, last_checked = ?, refresh_count = refresh_count + 1, gone = 0 WHERE id = ?`,
+		time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339), repoID,
 	)
 	if err != nil {
 		log.Printf("⚠ Failed to mark repo %s refreshed: %v", repoID, err)
@@ -1146,7 +1146,7 @@ func (s *Store) MarkRefreshed(repoID string) {
 
 func (s *Store) IsStale(repoID string) bool {
 	var lastRefresh string
-	err := s.db.QueryRow("SELECT last_refresh FROM repos WHERE id = ?", repoID).Scan(&lastRefresh)
+	err := s.db.QueryRow("SELECT last_checked FROM repos WHERE id = ?", repoID).Scan(&lastRefresh)
 	if err != nil || lastRefresh == "" {
 		return true
 	}
@@ -1154,18 +1154,20 @@ func (s *Store) IsStale(repoID string) bool {
 	if err != nil {
 		return true
 	}
-	return time.Since(t) > 30*time.Minute
+	return time.Since(t) > refreshInterval
 }
 
 // GetStaleRepos returns repos tracked by at least one user that haven't been
-// refreshed recently. Deduped so each repo appears once even if multiple users track it.
+// checked (successfully or not) within refreshInterval, oldest check first.
+// Deduped so each repo appears once even if multiple users track it.
 func (s *Store) GetStaleRepos() []Project {
-	cutoff := time.Now().Add(-30 * time.Minute).Format(time.RFC3339)
+	cutoff := time.Now().Add(-refreshInterval).Format(time.RFC3339)
 	rows, err := s.db.Query(`
 		SELECT DISTINCT r.id, r.name, r.platform, r.repo_url, r.last_refresh, r.refresh_count
 		FROM repos r
 		INNER JOIN user_repos ur ON ur.repo_id = r.id
-		WHERE r.archived = 0 AND r.gone = 0 AND (r.last_refresh = '' OR r.last_refresh < ?)`, cutoff)
+		WHERE r.archived = 0 AND r.gone = 0 AND (r.last_checked = '' OR r.last_checked < ?)
+		ORDER BY r.last_checked`, cutoff)
 	if err != nil {
 		log.Printf("⚠ Failed to query stale repos: %v", err)
 		return []Project{}
@@ -1182,6 +1184,10 @@ func (s *Store) RefreshProject(repoID string) {
 	).Scan(&project.ID, &project.Name, &project.Platform, &project.RepoURL)
 	if err != nil {
 		return
+	}
+	// Record the attempt up front, so a failing repo waits a full interval too.
+	if _, err := s.db.Exec("UPDATE repos SET last_checked = ? WHERE id = ?", time.Now().Format(time.RFC3339), repoID); err != nil {
+		log.Printf("⚠ Failed to mark repo %s checked: %v", repoID, err)
 	}
 
 	var releases []Release
