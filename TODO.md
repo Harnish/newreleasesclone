@@ -13,6 +13,7 @@
 
 ## Done
 
+- [x] **Filter projects by name** — a "Filter by name" search box in the Projects toolbar narrows the list as you type (case-insensitive, matches any part of the name). Combines with the tag chips, resets to page 1, and shows "No matching projects" when nothing fits. Not remembered across reloads
 - [x] **Archived upstream repos** — the daily description lookup also reads GitHub's/GitLab's `archived` flag into `repos.archived` (migration 21). Archived repos are left out of the automatic stale refresh and show an `archived` badge on the card and in the popup; the ↻ button still refreshes them by hand, and a manual refresh (once the daily re-check is due) clears the flag if the repo was unarchived. A failed lookup keeps the old flag
 - [x] **Removed upstream repos** — when a refresh finds no releases, the same daily-throttled upstream lookup runs; a 404 sets `repos.gone` (migration 21) and the project shows a `removed` badge (popup explains it may be deleted, renamed or private) and drops out of automatic refreshes. A 200 lookup or any successful refresh clears it. Helm repo (index.yaml) projects aren't checked: no per-chart status
 - [x] **Tags in the Add Project form** — optional comma-separated "Tags" field; `POST /api/projects` accepts `tags` and validates them (same 40-char / 10-tag limits) before adding, so a bad tag adds nothing. Saving tags also rebuilds the Awesome page

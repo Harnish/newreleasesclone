@@ -115,6 +115,7 @@
     <div class="releases-header">
         <h2 class="releases-title">Projects</h2>
         <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;justify-content:flex-end">
+            <input type="search" id="name-filter" class="page-size-select name-filter" placeholder="Filter by name" aria-label="Filter projects by name" autocomplete="off" oninput="onNameFilter(this.value)">
             <label style="font-size:var(--fs-sm);color:var(--text-secondary)" for="sort-select">Sort:</label>
             <select id="sort-select" class="page-size-select" onchange="onSortChange(this.value)">
                 <option value="latest">Latest release</option>

@@ -964,11 +964,21 @@ function projectHasTag(p, tag) {
     return (p.tags || []).some(function(t) { return t.toLowerCase() === tag.toLowerCase(); });
 }
 
+var nameFilter = ''; // lowercased; matches any part of the project name
+
 function visibleProjects() {
-    if (!tagFilter) return allProjects;
+    if (!tagFilter && !nameFilter) return allProjects;
     return allProjects.filter(function(p) {
+        if (nameFilter && p.name.toLowerCase().indexOf(nameFilter) === -1) return false;
+        if (!tagFilter) return true;
         return tagFilter === UNTAGGED ? !(p.tags && p.tags.length) : projectHasTag(p, tagFilter);
     });
+}
+
+function onNameFilter(val) {
+    nameFilter = val.trim().toLowerCase();
+    currentPage = 1;
+    renderPage();
 }
 
 // Every tag in use, alphabetical, first spelling wins.
@@ -1073,8 +1083,9 @@ function renderPage() {
     pageProjects.forEach(function(p) { pageIDs[p.id] = true; });
     var pageReleases = allReleases.filter(function(r) { return pageIDs[r.project_id]; });
     // All content is passed through esc() inside buildReleasesHTML and buildPaginationHTML.
-    document.getElementById('releases-root').innerHTML =
-        buildReleasesHTML(pageReleases, pageProjects) + buildPaginationHTML();
+    document.getElementById('releases-root').innerHTML = !visible.length && allProjects.length
+        ? '<div class="empty"><h3>No matching projects</h3><p>Change the name filter or tag to see more.</p></div>'
+        : buildReleasesHTML(pageReleases, pageProjects) + buildPaginationHTML();
     var sel = document.getElementById('page-size-select');
     if (sel) sel.value = String(pageSize);
     var sortSel = document.getElementById('sort-select');
