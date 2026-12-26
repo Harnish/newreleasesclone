@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -371,6 +372,11 @@ func httpsOnlyRedirects(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
+// githubAPIToken (GITHUB_TOKEN) authenticates api.github.com requests: 5,000
+// requests/hour instead of 60. Operator-set; it should have no access to
+// private repos, since any user could add one by URL and read its releases.
+var githubAPIToken = strings.TrimSpace(os.Getenv("GITHUB_TOKEN"))
+
 func fetchVia(client *http.Client, url string, limit int64) (*http.Response, error) {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
@@ -378,6 +384,10 @@ func fetchVia(client *http.Client, url string, limit int64) (*http.Response, err
 	}
 	// Some hosts (Wikimedia, for one) reject Go's default User-Agent.
 	req.Header.Set("User-Agent", "newreleases/"+buildVersion()+" (+https://github.com/Harnish/newreleases)")
+	// Exact host and https only. Go drops Authorization on a redirect to another host.
+	if githubAPIToken != "" && req.URL.Scheme == "https" && req.URL.Host == "api.github.com" {
+		req.Header.Set("Authorization", "Bearer "+githubAPIToken)
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

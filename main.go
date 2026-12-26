@@ -49,6 +49,10 @@ func main() {
 		log.Println("⚠ SMTP not configured — email features disabled")
 	}
 
+	if githubAPIToken == "" {
+		log.Println("⚠ GITHUB_TOKEN not set — GitHub API limited to 60 requests/hour")
+	}
+
 	if smtpEnabled {
 		go runDailyDigest()
 	}

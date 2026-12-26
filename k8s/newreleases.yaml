@@ -50,6 +50,10 @@ spec:
               value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
           #   - name: GITLAB_ALLOWED_HOSTS
           #     value: "gitlab.whiskeyonthe.rocks"
+          # GitHub API token, public repos only (see README); from a Secret:
+          #   - name: GITHUB_TOKEN
+          #     valueFrom:
+          #       secretKeyRef: {name: newreleases-secrets, key: GITHUB_TOKEN}
           # Background release checks (defaults 1h / 5m; see README):
           #   - name: REFRESH_INTERVAL
           #     value: "1h"

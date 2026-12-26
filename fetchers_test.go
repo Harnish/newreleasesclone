@@ -251,3 +251,41 @@ func TestFetchHelmArtifactHubDetailError(t *testing.T) {
 		t.Errorf("expected 0 releases when detail call returns 404, got %d", len(releases))
 	}
 }
+
+type captureRT struct{ got []*http.Request }
+
+func (c *captureRT) RoundTrip(r *http.Request) (*http.Response, error) {
+	c.got = append(c.got, r)
+	return &http.Response{StatusCode: 200, Body: http.NoBody, Request: r}, nil
+}
+
+func TestGitHubTokenOnlyToGitHubAPI(t *testing.T) {
+	old := githubAPIToken
+	githubAPIToken = "tok123"
+	defer func() { githubAPIToken = old }()
+	rt := &captureRT{}
+	c := &http.Client{Transport: rt}
+	for _, u := range []string{
+		"https://api.github.com/repos/a/b/releases",
+		"http://api.github.com/repos/a/b",            // not https
+		"https://api.github.com.evil.example/repos",  // lookalike host
+		"https://registry.npmjs.org/left-pad/latest", // other platform
+	} {
+		resp, err := fetchVia(c, u, 1024)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+	}
+	for i, want := range []string{"Bearer tok123", "", "", ""} {
+		if got := rt.got[i].Header.Get("Authorization"); got != want {
+			t.Errorf("%s: Authorization = %q, want %q", rt.got[i].URL, got, want)
+		}
+	}
+	githubAPIToken = ""
+	resp, _ := fetchVia(c, "https://api.github.com/repos/a/b", 1024)
+	resp.Body.Close()
+	if h := rt.got[4].Header.Get("Authorization"); h != "" {
+		t.Errorf("no token set but sent %q", h)
+	}
+}
