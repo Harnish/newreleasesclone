@@ -1287,14 +1287,18 @@ function renderGitLabSyncSection(id, enabled, freq, err) {
         errHtml;
 }
 
-function doEnableGitLabSync(id) {
-    var freq = document.getElementById('gl-freq-' + id).value;
-    fetch('/api/project-gitlab-sync', {
+function enableGitLabSync(id, freq) {
+    return fetch('/api/project-gitlab-sync', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({repo_id: id, enabled: true, frequency: freq})
     }).then(function(r) {
         if (!r.ok) return r.text().then(function(t) { throw new Error(t.trim()); });
+    });
+}
+
+function doEnableGitLabSync(id) {
+    enableGitLabSync(id, document.getElementById('gl-freq-' + id).value).then(function() {
         toast('GitLab sync enabled', 'ok');
         loadReleases();
     }).catch(function(err) { toast('Error: ' + err, 'err'); });
@@ -1642,8 +1646,14 @@ var platformConfig = {
     }
 };
 
+// Only GitHub and GitLab repos can be mirrored to the user's GitLab.
+function canGitLabSync(platform) {
+    return platform === 'github' || platform === 'gitlab';
+}
+
 function onPlatformChange() {
     var platform = document.getElementById('add-platform').value;
+    document.getElementById('add-gitlab-sync').hidden = !canGitLabSync(platform);
     var cfg = platformConfig[platform] || {};
     document.getElementById('add-repo-label').textContent = cfg.label || 'Repository URL';
     document.getElementById('add-repo-url').placeholder = cfg.placeholder || '';
@@ -1694,6 +1704,7 @@ function autoFillName() {
 
     if (platform === 'other') {
         var detected = detectPlatform(val);
+        document.getElementById('add-gitlab-sync').hidden = !canGitLabSync(detected);
         if (detected) {
             hintEl.textContent = 'Detected: ' + detected;
             hintEl.style.color = 'var(--ok-text)';
@@ -1768,6 +1779,8 @@ document.getElementById('add-form').addEventListener('submit', function(e) {
         data.repo_url = expandRepoURL(data.platform, data.repo_url);
     }
 
+    var syncFreq = canGitLabSync(data.platform) ? document.getElementById('add-gitlab-freq').value : '';
+
     btn.disabled = true; btn.textContent = 'Adding...';
     fetch('/api/projects', {
         method: 'POST',
@@ -1775,9 +1788,17 @@ document.getElementById('add-form').addEventListener('submit', function(e) {
         body: JSON.stringify(data)
     }).then(function(r) {
         if (!r.ok) return r.text().then(function(t) { throw new Error(t || 'Server error'); });
+        return r.json();
+    }).then(function(proj) {
+        if (!syncFreq) return;
+        // The project is already added, so a sync failure must not look like a failed add.
+        return enableGitLabSync(proj.id, syncFreq).catch(function(err) { return err; });
+    }).then(function(syncErr) {
         e.target.reset();
         onPlatformChange();
-        toast('Project added — fetching releases in background.');
+        document.getElementById('add-gitlab-sync').open = false;
+        if (syncErr) toast('Project added, but GitLab sync is off: ' + syncErr.message, 'err');
+        else toast('Project added — fetching releases in background.');
         closeAddPanel();
         loadReleases();
     }).catch(function(err) {

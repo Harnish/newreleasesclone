@@ -167,6 +167,19 @@
                         <label for="add-tags">Tags <span style="color:var(--text-muted);font-weight:normal">(optional, comma-separated)</span></label>
                         <input type="text" name="tags" id="add-tags" maxlength="450" autocomplete="off" placeholder="e.g., infra, monitoring">
                     </div>
+                    <details class="acct-group" id="add-gitlab-sync">
+                        <summary><span class="acct-group-title">GitLab sync</span></summary>
+                        <div class="form-group">
+                            <label for="add-gitlab-freq">Mirror to your GitLab</label>
+                            <select id="add-gitlab-freq" aria-describedby="add-gitlab-hint">
+                                <option value="">Off</option>
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                            </select>
+                            <span id="add-gitlab-hint" style="display:block;font-size:var(--fs-xs);color:var(--text-muted);margin-top:0.3rem">Needs your GitLab server and token saved in Account settings.</span>
+                        </div>
+                    </details>
                     <button type="submit" class="btn btn-primary" id="add-btn" style="width:100%">Add Project</button>
                 </form>
             </div>
