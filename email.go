@@ -21,7 +21,7 @@ type SMTPConfig struct {
 
 // SMTPConfigFromEnv reads SMTP settings from environment variables.
 // Returns (config, true) if all required vars are present, (zero, false) otherwise.
-// Accepts SMTP_USERNAME as a fallback for SMTP_USER, and FROM_EMAIL as a fallback for SMTP_FROM.
+// Accepts SMTP_USERNAME as a fallback for SMTP_USER, SMTP_PASSWORD for SMTP_PASS, and FROM_EMAIL for SMTP_FROM.
 func SMTPConfigFromEnv() (SMTPConfig, bool) {
 	host := os.Getenv("SMTP_HOST")
 	user := os.Getenv("SMTP_USER")
@@ -29,6 +29,9 @@ func SMTPConfigFromEnv() (SMTPConfig, bool) {
 		user = os.Getenv("SMTP_USERNAME")
 	}
 	pass := os.Getenv("SMTP_PASS")
+	if pass == "" {
+		pass = os.Getenv("SMTP_PASSWORD")
+	}
 	from := os.Getenv("SMTP_FROM")
 	if from == "" {
 		from = os.Getenv("FROM_EMAIL")

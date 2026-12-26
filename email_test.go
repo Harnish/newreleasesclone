@@ -138,6 +138,21 @@ func TestStoreCreateVerificationTokenDeletesOld(t *testing.T) {
 	}
 }
 
+// The names the shared smtp-credentials Secret is mapped to in Kubernetes.
+func TestSMTPConfigFromEnvFallbackNames(t *testing.T) {
+	for _, k := range []string{"SMTP_USER", "SMTP_PASS", "SMTP_FROM"} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("SMTP_HOST", "smtp.example.com")
+	t.Setenv("SMTP_USERNAME", "user@example.com")
+	t.Setenv("SMTP_PASSWORD", "secret")
+	t.Setenv("FROM_EMAIL", "noreply@example.com")
+	cfg, ok := SMTPConfigFromEnv()
+	if !ok || cfg.User != "user@example.com" || cfg.Pass != "secret" || cfg.From != "noreply@example.com" {
+		t.Errorf("fallback names not honored: ok=%v user=%q from=%q", ok, cfg.User, cfg.From)
+	}
+}
+
 func TestSMTPConfigFromEnv(t *testing.T) {
 	// No env vars set — should return disabled
 	cfg, ok := SMTPConfigFromEnv()
